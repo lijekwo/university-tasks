@@ -1,170 +1,114 @@
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
-#include <limits.h>
-#include "deque.h"
-#include "sort.h"
-#include "file.h"
 #include "benchmark.h"
+#include "file.h"
+#include "input.h"
+
+int ask_repeat(void)
+{
+    char line[32];
+    char answer;
+    char extra;
+
+    while (1)
+    {
+        puts("Повторить ввод? (y/n):");
+        int read = read_line(stdin, line, sizeof line);
+        if (read == 0)
+        {
+            return 0;
+        }
+
+        if (read == 1 && sscanf(line, " %c %c", &answer, &extra) == 1)
+        {
+            if (answer == 'y' || answer == 'Y')
+            {
+                return 1;
+            }
+            if (answer == 'n' || answer == 'N')
+            {
+                return 0;
+            }
+        }
+
+        fputs("Введите y или n.\n", stderr);
+    }
+}
 
 int main(int argc, char *argv[])
 {
-    int file_mode = 0;
-    char *filename = NULL;
+    char result[] = "result.txt";
 
     if (argc == 2 && strcmp(argv[1], "--benchmark") == 0)
     {
-        run_benchmarks();
-        return 0;
+        return run_benchmarks() ? 0 : 1;
     }
-    else if (argc == 3 && strcmp(argv[1], "--file") == 0)
+    if (argc == 3 && strcmp(argv[1], "--file") == 0 && argv[2][0] != '\0')
     {
-        file_mode = 1;
-        filename = argv[2];
+        return show_result(argv[2]) ? 0 : 1;
     }
-    else if (argc != 1)
+    if (argc != 1)
     {
-        printf("Использование: program [--file имя_файла] или --benchmark\n");
+        fprintf(stderr, "Использование: %s [--file имя_файла | --benchmark]\n",
+                argv[0]);
         return 1;
     }
 
-    char repeat = 'y';
+    char line[1024];
 
     do
     {
         deque d;
         init_deque(&d);
 
-        char input[1024];
-        int valid_input = 0;
-
-        while (!valid_input)
+        while (1)
         {
-            printf("Введите целые числа через пробел:\n");
-
-            if (fgets(input, sizeof(input), stdin) == NULL)
+            puts("Введите целые числа через пробел:");
+            int read = read_line(stdin, line, sizeof line);
+            if (read == 0)
             {
-                printf("Ошибка чтения ввода.\n");
-                clear_deque(&d);
+                break;
+            }
+
+            int parsed = read == 1 ? parse_numbers(line, &d) : 0;
+            if (parsed == 1)
+            {
+                break;
+            }
+
+            clear_deque(&d);
+            if (parsed == -1)
+            {
+                fputs("Не удалось выделить память.\n", stderr);
                 return 1;
             }
-
-            if (strchr(input, '\n') == NULL && !feof(stdin))
-            {
-                int ch;
-
-                while ((ch = getchar()) != '\n' && ch != EOF)
-                {
-                }
-
-                printf("Слишком длинная строка. Попробуйте ещё раз.\n");
-                continue;
-            }
-
-            char *current = input;
-            int count = 0;
-            int error = 0;
-
-            while (*current != '\0')
-            {
-                while (*current == ' ' || *current == '\t' ||
-                       *current == '\n' || *current == '\r')
-                {
-                    current++;
-                }
-
-                if (*current == '\0')
-                {
-                    break;
-                }
-
-                char *end;
-                long number = strtol(current, &end, 10);
-
-                if (end == current || number < INT_MIN || number > INT_MAX)
-                {
-                    error = 1;
-                    break;
-                }
-
-                if (*end != ' ' && *end != '\t' &&
-                    *end != '\n' && *end != '\r' && *end != '\0')
-                {
-                    error = 1;
-                    break;
-                }
-
-                push_back(&d, (int)number);
-                count++;
-
-                current = end;
-            }
-
-            if (error || count == 0)
-            {
-                clear_deque(&d);
-                init_deque(&d);
-                printf("Ошибка! Введите только целые числа через пробел.\n");
-            }
-            else
-            {
-                valid_input = 1;
-            }
+            fputs("Ошибка ввода. Введите целые числа через пробел.\n", stderr);
         }
 
-        printf("Исходная последовательность: ");
-        print_deque(&d);
-        printf("\n");
-
-        if (file_mode)
+        if (d.size == 0)
         {
-            if (!write_deque_to_file(&d, filename,
-                                     "Исходная последовательность", "w"))
-            {
-                printf("Ошибка записи в файл.\n");
-                clear_deque(&d);
-                return 1;
-            }
+            break;
         }
 
-        bubble_sort(&d);
-
-        printf("Отсортированная последовательность: ");
-        print_deque(&d);
-        printf("\n");
-
-        if (file_mode)
-        {
-            if (!write_deque_to_file(&d, filename,
-                                     "Отсортированная последовательность", "a"))
-            {
-                printf("Ошибка записи в файл.\n");
-                clear_deque(&d);
-                return 1;
-            }
-
-            printf("Результаты сохранены в файл %s\n", filename);
-        }
-
+        int saved = save_result(&d, result);
         clear_deque(&d);
 
-        if (!file_mode)
+        if (!saved)
         {
-            printf("Повторить ввод? (y/n): ");
-
-            if (scanf(" %c", &repeat) != 1)
-            {
-                repeat = 'n';
-            }
-
-            int ch;
-
-            while ((ch = getchar()) != '\n' && ch != EOF)
-            {
-            }
+            fprintf(stderr, "Не удалось сохранить результат в %s.\n", result);
+            return 1;
         }
+        if (!show_result(result))
+        {
+            return 1;
+        }
+    } while (ask_repeat());
 
-    } while (!file_mode && (repeat == 'y' || repeat == 'Y'));
+    if (ferror(stdin))
+    {
+        fputs("Ошибка чтения.\n", stderr);
+        return 1;
+    }
 
     return 0;
 }

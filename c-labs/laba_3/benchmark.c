@@ -1,55 +1,111 @@
 #include "benchmark.h"
-#include "deque.h"
+#include "input.h"
 #include "sort.h"
 #include <stdio.h>
 #include <time.h>
 
-void run_benchmarks(void)
+int load_case(char *filename, deque *d)
 {
-    int sizes[] = {100, 1000, 2000, 4000, 6000, 8000, 10000, 15000};
-    int count = sizeof(sizes) / sizeof(sizes[0]);
+    FILE *file = fopen(filename, "r");
+    if (file == NULL)
+    {
+        perror(filename);
+        return 0;
+    }
 
-    printf("Сравнение скорости сортировок\n\n");
+    char line[1024];
+    int read;
 
-    printf("%12s | %22s | %22s\n",
-           "Элементы", "Пузырьковая (мс)", "Пирамидальная (мс)");
+    while ((read = read_line(file, line, sizeof line)) == 1)
+    {
+        if (parse_numbers(line, d) != 1)
+        {
+            read = -1;
+            break;
+        }
+    }
 
-    printf("-------------+------------------------+-----------------------\n");
+    int ok = read == 0 && !ferror(file);
+    if (fclose(file) == EOF || !ok)
+    {
+        fprintf(stderr, "Ошибка при загрузке %s.\n", filename);
+        return 0;
+    }
+
+    return 1;
+}
+
+int measure(char *filename, int size, double *bubble_ms, double *heap_ms)
+{
+    deque bubble;
+    deque heap;
+    init_deque(&bubble);
+    init_deque(&heap);
+
+    int ok = load_case(filename, &bubble) && bubble.size == size;
+    for (node *current = bubble.front; ok && current; current = current->next)
+    {
+        ok = push_back(&heap, current->data);
+    }
+
+    if (ok)
+    {
+        clock_t start = clock();
+        bubble_sort(&bubble);
+        clock_t middle = clock();
+        heap_sort(&heap);
+        clock_t end = clock();
+
+        ok = start != (clock_t)-1 && middle >= start && end >= middle;
+        if (ok)
+        {
+            *bubble_ms += (double)(middle - start) * 1000 / CLOCKS_PER_SEC;
+            *heap_ms += (double)(end - middle) * 1000 / CLOCKS_PER_SEC;
+        }
+    }
+
+    node *a = bubble.front;
+    node *b = heap.front;
+    while (ok && a && b)
+    {
+        ok = a->data == b->data && (!a->next || a->data <= a->next->data);
+        a = a->next;
+        b = b->next;
+    }
+
+    ok = ok && a == NULL && b == NULL;
+    clear_deque(&bubble);
+    clear_deque(&heap);
+    return ok;
+}
+
+int run_benchmarks(void)
+{
+    int sizes[] = {1000, 2000, 4000, 6000, 8000, 10000, 12000, 15000};
+    int repeats = 7;
+    int count = sizeof sizes / sizeof sizes[0];
+
+    puts("elements,bubble_ms,heap_ms");
 
     for (int i = 0; i < count; i++)
     {
-        deque bubble;
-        deque heap;
+        char filename[64];
+        snprintf(filename, sizeof filename, "tests/benchmark_%d.txt", sizes[i]);
 
-        init_deque(&bubble);
-        init_deque(&heap);
+        double bubble_ms = 0;
+        double heap_ms = 0;
 
-        for (int j = 0; j < sizes[i]; j++)
+        for (int run = 0; run < repeats; run++)
         {
-            int value = (j * 7919 + 1237) % 100003;
-
-            push_back(&bubble, value);
-            push_back(&heap, value);
+            if (!measure(filename, sizes[i], &bubble_ms, &heap_ms))
+            {
+                fprintf(stderr, "Не удалось завершить замер для %s.\n", filename);
+                return 0;
+            }
         }
 
-        clock_t start = clock();
-        bubble_sort(&bubble);
-        clock_t end = clock();
-
-        double bubble_time =
-            (double)(end - start) * 1000 / CLOCKS_PER_SEC;
-
-        start = clock();
-        heap_sort(&heap);
-        end = clock();
-
-        double heap_time =
-            (double)(end - start) * 1000 / CLOCKS_PER_SEC;
-
-        printf("%12d | %22.3f | %22.3f\n",
-               sizes[i], bubble_time, heap_time);
-
-        clear_deque(&bubble);
-        clear_deque(&heap);
+        printf("%d,%.6f,%.6f\n", sizes[i], bubble_ms / repeats, heap_ms / repeats);
     }
+
+    return 1;
 }

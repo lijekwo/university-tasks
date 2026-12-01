@@ -3,6 +3,7 @@
 
 #include "deque.h"
 
-int write_deque_to_file(deque* d, char* filename, char* label, char* mode);
+int save_result(deque *d, char *filename);
+int show_result(char *filename);
 
 #endif

@@ -1,4 +1,3 @@
-#include "deque.h"
 #include "sort.h"
 
 void bubble_sort(deque *d)
@@ -7,84 +6,106 @@ void bubble_sort(deque *d)
     {
         return;
     }
+
     for (int i = 0; i < d->size - 1; i++)
     {
         node *current = d->front;
+
         for (int j = 0; j < d->size - 1 - i; j++)
         {
             node *next_node = current->next;
+
             if (current->data > next_node->data)
             {
-                int temp = 0;
-                temp = current->data;
+                int temp = current->data;
                 current->data = next_node->data;
                 next_node->data = temp;
             }
-            current = current->next;
+
+            current = next_node;
         }
     }
 }
 
-node *get_node(deque *d, int index)
+node *left_child(node *parent, int index, node *last, int size)
 {
-    if (d == 0 || index < 0 || index >= d->size)
+    const int child = 2 * index + 1;
+    const int from_parent = child - index;
+    const int from_last = size - 1 - child;
+
+    if (from_parent <= from_last)
     {
-        return 0;
+        for (int step = 0; step < from_parent; step++)
+        {
+            parent = parent->next;
+        }
+        return parent;
     }
-    node *current = d->front;
-    for (int i = 0; i < index; i++)
+
+    for (int step = 0; step < from_last; step++)
     {
-        current = current->next;
+        last = last->prev;
     }
-    return current;
+
+    return last;
 }
 
-void sift_down(deque *d, int root, int heap_size)
+void sift_down(node *root, int index, node *last, int size)
 {
-    int left = 2 * root + 1;
-    int right = 2 * root + 2;
-    int largest = root;
+    const int value = root->data;
 
-    node *root_node = get_node(d, root);
-    node *largest_node = get_node(d, largest);
-
-    if (left < heap_size && get_node(d, left)->data > largest_node->data)
+    while (index < size / 2)
     {
-        largest = left;
+        node *child = left_child(root, index, last, size);
+        int child_index = 2 * index + 1;
+
+        if (child_index + 1 < size && child->next->data > child->data)
+        {
+            child = child->next;
+            child_index++;
+        }
+        if (value >= child->data)
+        {
+            break;
+        }
+
+        root->data = child->data;
+        root = child;
+        index = child_index;
     }
 
-    if (right < heap_size && get_node(d, right)->data > get_node(d, largest)->data)
-    {
-        largest = right;
-    }
+    root->data = value;
+}
 
-    if (largest == root)
+void heap_sort(deque *d)
+{
+    if (d->size < 2)
     {
         return;
     }
 
-    largest_node = get_node(d, largest);
+    int index = d->size / 2 - 1;
+    node *parent = d->front;
 
-    int temp = root_node->data;
-    root_node->data = largest_node->data;
-    largest_node->data = temp;
-
-    sift_down(d, largest, heap_size);
-}
-
-void heap_sort(deque* d){
-    if (d == 0 || d->size < 2){
-        return;
+    for (int step = 0; step < index; step++)
+    {
+        parent = parent->next;
     }
-    for (int i = d->size / 2; i > 0; i--){
-        sift_down(d, i - 1, d->size);
+
+    for (int count = index + 1; count > 0; count--)
+    {
+        sift_down(parent, count - 1, d->rear, d->size);
+        parent = parent->prev;
     }
-    for (int end = d->size - 1; end > 0; end--){
-        node* first = d->front;
-        node* last = get_node(d, end);
-        int temp = first->data;
-        first->data = last->data;
-        last->data = temp;
-        sift_down(d, 0, end);
+
+    node *last = d->rear;
+    for (int size = d->size; size > 1; size--)
+    {
+        int maximum = d->front->data;
+        d->front->data = last->data;
+        last->data = maximum;
+
+        last = last->prev;
+        sift_down(d->front, 0, last, size - 1);
     }
 }

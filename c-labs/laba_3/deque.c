@@ -1,6 +1,5 @@
 #include "deque.h"
 #include <stdlib.h>
-#include <stdio.h>
 
 void init_deque(deque* d){
     d->front = NULL;
@@ -8,10 +7,10 @@ void init_deque(deque* d){
     d->size = 0;
 }
 
-void push_back(deque* d, int value){
-    node* new_node = malloc(sizeof(node));
+int push_back(deque* d, int value){
+    node* new_node = malloc(sizeof *new_node);
     if (new_node == NULL){
-        return;
+        return 0;
     }
     new_node->data = value;
     new_node->next = NULL;
@@ -25,12 +24,13 @@ void push_back(deque* d, int value){
         d->rear = new_node;
     }
     d->size++;
+    return 1;
 }
 
-void push_front(deque* d, int value){
-    node* new_node = malloc(sizeof(node));
+int push_front(deque* d, int value){
+    node* new_node = malloc(sizeof *new_node);
     if (new_node == NULL){
-        return;
+        return 0;
     }
     new_node->data = value;
     new_node->next = NULL;
@@ -44,13 +44,14 @@ void push_front(deque* d, int value){
         d->front = new_node;
     }
     d->size++;
+    return 1;
 }
 
 void pop_front(deque* d){
     if (d->size == 0){
         return;
     }
-    node* temp = d->front; 
+    node* temp = d->front;
     d->front = d->front->next;
     if (d->front == NULL){
         d->rear = NULL;
@@ -65,7 +66,7 @@ void pop_back(deque* d){
     if (d->size == 0){
         return;
     }
-    node* temp = d->rear; 
+    node* temp = d->rear;
     d->rear = d->rear->prev;
     if (d->rear == NULL){
         d->front = NULL;
@@ -76,23 +77,10 @@ void pop_back(deque* d){
     free(temp);
 }
 
-void print_deque(deque* d){
-    node* current = d->front;
-    while (current != NULL){
-        printf("%d ", current->data);
-        current = current->next;
+void clear_deque(deque *d)
+{
+    while (d->front != NULL)
+    {
+        pop_front(d);
     }
-}
-
-void clear_deque(deque* d){
-    node* current = d->front;
-    node* next_node = NULL;
-    while (current != NULL){
-        next_node = current->next;
-        free(current);
-        current = next_node;
-    }
-    d->front = NULL;
-    d->rear = NULL;
-    d->size = 0;
 }
