@@ -21,4 +21,4 @@ void pop_back(deque* d);
 void print_deque(deque* d);
 void clear_deque(deque* d);
 
-#endif DEQUE_H
+#endif

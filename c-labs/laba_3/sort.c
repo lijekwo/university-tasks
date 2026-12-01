@@ -27,9 +27,9 @@ void bubble_sort(deque *d)
 
 node *get_node(deque *d, int index)
 {
-    if (d == NULL || index < 0 || index >= d->size)
+    if (d == 0 || index < 0 || index >= d->size)
     {
-        return NULL;
+        return 0;
     }
     node *current = d->front;
     for (int i = 0; i < index; i++)
@@ -73,7 +73,7 @@ void sift_down(deque *d, int root, int heap_size)
 }
 
 void heap_sort(deque* d){
-    if (d == NULL || d->size < 2){
+    if (d == 0 || d->size < 2){
         return;
     }
     for (int i = d->size / 2; i > 0; i--){
