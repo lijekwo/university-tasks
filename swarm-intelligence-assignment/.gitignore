@@ -1,0 +1,8 @@
+__pycache__/
+best_*.json
+graph.txt
+graph_info.txt
+runs.csv
+solutions.txt
+stats.json
+trace.csv
