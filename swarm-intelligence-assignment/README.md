@@ -1,12 +1,10 @@
-# Swarm Intelligence Assignment
+# Раскраска графа miles500
 
-**Task 11 · Variant 23 · Graph coloring in Python**
+БДЗ по курсу «Роевой интеллект и эволюционные вычисления». Задача 11, вариант 23. Четыре алгоритма раскрашивают 128 вершин графа SGB. Все они нашли решение в 20 цветов. В графе есть клика размера 20, поэтому это точное хроматическое число.
 
-How many colors does it take to color the 128 vertices of `miles500.col` so that adjacent vertices have different colors? The answer is **20**. All four algorithms found a valid 20-color solution. A clique of 20 mutually adjacent vertices proves that fewer colors are impossible.
+## Запуск
 
-## Run the experiment
-
-The scripts use the Python standard library. From the repository root, run these commands in order:
+Нужен Python 3.10 или новее. Используется стандартная библиотека. Из корня репозитория:
 
 ```sh
 cd swarm-intelligence-assignment
@@ -15,40 +13,26 @@ python stats_miles.py
 python control.py
 ```
 
-The final command checks each saved coloring against all 1,170 edges and verifies all 190 pairs in the clique. Its expected output is:
+Запускайте команды в одном каталоге. Первая создаёт журналы, вторая проверяет результаты и сохраняет четыре лучшие раскраски. Третья независимо проверяет раскраски по всем 1 170 рёбрам, проверяет 190 пар вершин клики и запускает контрольную жадную раскраску.
 
-```text
-Greedy: 20 colors. Verified 1170 edges, 4 colorings, 190 clique pairs.
-```
+## Схема сравнения
 
-## Methods
+ACO использует таблицу феромонов для пар «вершина – цвет». PSO хранит числовые ключи порядка обхода и декодирует их жадным алгоритмом. Для обоих методов локальный поиск пытается освободить один из четырёх наименьших цветовых классов. Приоритет вершины учитывает её степень. Все сравниваемые решения допустимы.
 
-- **Ant Colony Optimization (ACO).** Each ant builds a coloring one vertex at a time. Pheromone weights influence the choice among available colors. After each iteration, all ants reinforce the assignments in their solutions.
-- **Particle Swarm Optimization (PSO).** Each particle stores numerical keys that influence vertex order. A greedy decoder visits the vertices in that order and assigns the first available color.
-- **Local search.** Both methods also have a version that tries to remove one small color class by moving its vertices to other classes. An unsuccessful attempt is rolled back.
+На метод приходится пять конфигураций и десять начальных значений генератора (23–32). Один запуск расходует 144 оценки, включая начальную популяцию. В основной конфигурации 12 агентов работают 12 итераций. В дополнительных сериях отдельно меняются размер популяции (6 или 24) и параметр метода (ACO: β = 1, 3, 5; PSO: w = 0,35, 0,65, 0,90).
 
-## Results
+| Метод | Успехи во всех настройках | Среднее число цветов у кандидата, основная настройка | Успешные локальные улучшения, все настройки |
+|---|---:|---:|---:|
+| ACO | 50/50 | 20,452 | — |
+| ACO + локальный поиск | 50/50 | 20,410 | 112/7 200 |
+| PSO | 50/50 | 20,217 | — |
+| PSO + локальный поиск | 50/50 | 20,216 | 8/7 200 |
 
-Each method was tested with five configurations and five random seeds (23–27), for 100 runs in total. Each run evaluated 144 candidate colorings. The main configuration used 12 agents for 12 iterations.
+Во всех 40 запусках основной конфигурации оптимум встретился в первых трёх оценках. Жадный контроль по убыванию степени с разрешением равенств по номеру вершины также использовал 20 цветов.
 
-| Method | Runs reaching 20 colors | Candidates improved by local search |
-| --- | ---: | ---: |
-| ACO | 25/25 | — |
-| ACO + local search | 25/25 | 61/3,600 |
-| PSO | 25/25 | — |
-| PSO + local search | 25/25 | 2/3,600 |
+## Данные и проверка
 
-A single greedy pass in decreasing vertex degree also reached 20 colors. In the main configuration, local search improved individual candidates while leaving the evaluation of the first optimum unchanged for every paired seed.
-
-## Files
-
-| File | Purpose |
-| --- | --- |
-| [experiment.py](experiment.py) | Reads the graph, runs the four algorithms and records per-run and per-iteration results. |
-| [stats_miles.py](stats_miles.py) | Checks the run histories and writes summary statistics and the four best colorings. |
-| [control.py](control.py) | Runs the deterministic greedy baseline and independently verifies the optimality certificate using the original graph. |
-| [miles500.col](miles500.col) | Stanford GraphBase benchmark in DIMACS format. Each undirected edge appears in both directions. |
-
-After running the scripts, open `runs.csv` for final color counts, first-optimum evaluations and timings, or `trace.csv` for progress by iteration. Method IDs 0–3 follow the order in the results table. Timings depend on the machine.
-
-Benchmark sources: [DIMACS graph file](https://mat.tepper.cmu.edu/COLOR/instances/miles500.col) · [graph coloring catalog](https://mat.tepper.cmu.edu/COLOR/instances.html).
+- [Граф miles500.col](miles500.col) и [каталог DIMACS](https://mat.tepper.cmu.edu/COLOR/instances.html). В файле 2 340 записей рёбер, каждая неориентированная пара записана в обоих направлениях.
+- [Результаты 200 запусков](reference/runs.csv) содержат итоговое число цветов, время полного цикла поиска в секундах, номер первой оптимальной оценки (от 1) и число успешных локальных улучшений. Номера методов 0–3 следуют порядку строк таблицы. Время зависит от оборудования.
+- [Сертификат](reference/certificate.json) содержит номера вершин клики и четыре раскраски. Номера вершин начинаются с 1. Первый элемент каждого массива цветов соответствует вершине 1.
+- `trace.csv` записывает характеристики популяции в конце каждой итерации. `evaluations.csv` записывает число цветов у очередного кандидата и лучшее увиденное значение после каждой оценки. Повторный запуск восстанавливает траектории с фиксированными seed. Метки времени могут отличаться.

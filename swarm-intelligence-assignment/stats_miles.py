@@ -10,15 +10,39 @@ def rows(name):
 groups = defaultdict(list)
 for r in rows('runs.csv'):
     groups[(int(r['method']),int(r['size']),float(r['param']))].append(r)
-assert len(groups) == 20 and all(len(g)==5 for g in groups.values())
+assert len(groups) == 20 and all(len(g)==10 for g in groups.values())
 trace = defaultdict(list)
 for r in rows('trace.csv'):
     trace[(int(r['method']),int(r['size']),float(r['param']),int(r['iteration']))].append(r)
 for key, group in groups.items():
     for r in group:
-        series = [next(item for item in trace[(*key,t)] if item['seed']==r['seed']) for t in range(1,145//key[1]+1)]
+        series = [next(item for item in trace[(*key,t)] if item['seed']==r['seed']) for t in range(1,144//key[1]+1)]
         best = [int(item['best']) for item in series]
         assert best == sorted(best,reverse=True) and best[-1]==int(r['colors'])
+
+# Check each evaluation against the run result and the iteration checkpoints.
+evaluation_groups = defaultdict(list)
+for row in rows('evaluations.csv'):
+    run_key = (int(row['method']), int(row['size']), float(row['param']), int(row['seed']))
+    evaluation_groups[run_key].append(row)
+assert len(evaluation_groups) == sum(map(len, groups.values()))
+for key, group in groups.items():
+    for run in group:
+        seed = int(run['seed'])
+        evaluations = evaluation_groups[(*key, seed)]
+        assert len(evaluations) == 144
+        best_so_far = int(evaluations[0]['candidate'])
+        first_opt = 0
+        for index, evaluation in enumerate(evaluations, start=1):
+            assert int(evaluation['eval']) == index
+            best_so_far = min(best_so_far, int(evaluation['candidate']))
+            assert int(evaluation['best']) == best_so_far
+            if best_so_far == 20 and not first_opt:
+                first_opt = index
+            if index % key[1] == 0:
+                checkpoint = next(item for item in trace[(*key, index // key[1])] if int(item['seed']) == seed)
+                assert int(checkpoint['best']) == best_so_far
+        assert best_so_far == int(run['colors']) and first_opt == int(run['first_opt'])
 
 meta = Path('graph_info.txt').read_text().splitlines()
 n,m,degree,lower = map(int,meta[0].split())

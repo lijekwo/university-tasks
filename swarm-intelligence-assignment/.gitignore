@@ -6,3 +6,5 @@ runs.csv
 solutions.txt
 stats.json
 trace.csv
+evaluations.csv
+!reference/runs.csv

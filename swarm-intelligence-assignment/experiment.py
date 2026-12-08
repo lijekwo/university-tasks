@@ -83,7 +83,7 @@ def lower_bound():
 def clamp(x,lo,hi):
     return max(lo,min(hi,x))
 
-def simulate(method,size,param,seed,bound):
+def simulate(method,size,param,seed,bound, evaluations):
     rng = Random(seed)
     ant,local = method<2, bool(method%2)
     global_score = (N+1,0)
@@ -117,6 +117,7 @@ def simulate(method,size,param,seed,bound):
                 deposits.append((colors, 50/score[0]))
             if score<global_score:
                 global_score,champion,global_keys = score,colors,keys.copy()
+            evaluations.append(((t-1)*size+a+1, score[0], global_score[0]))
             if not ant and score<personal_scores[a]:
                 personal_scores[a],personal_keys[a] = score,keys.copy()
         if ant:
@@ -142,7 +143,9 @@ def main():
     # A single directed listing per undirected edge is enough for validation.
     Path('graph.txt').write_text(str(N)+'\n'+''.join(f'{u} {v}\n' for u,v in EDGES))
     Path('graph_info.txt').write_text(f'{N} {len(EDGES)} {MAX_DEGREE} {len(clique)}\n'+' '.join(map(str,clique))+'\n')
-    with open('runs.csv','w',newline='') as runs, open('trace.csv','w',newline='') as trace, open('solutions.txt','w') as solutions:
+    with open('evaluations.csv','w',newline='') as events, open('runs.csv','w',newline='') as runs, open('trace.csv','w',newline='') as trace, open('solutions.txt','w') as solutions:
+        writer = csv.writer(events)
+        writer.writerow(['method','size','param','seed','eval','candidate','best'])
         r,t = csv.writer(runs),csv.writer(trace)
         r.writerow(['method','size','param','seed','colors','seconds','first_opt','removed'])
         t.writerow(['method','size','param','seed','iteration','evals','best','mean','sd'])
@@ -152,13 +155,15 @@ def main():
             settings = [(12,default),(6,default),(24,default),(12,1 if ant else .35),(12,5 if ant else .90)]
             champion = None
             for size,param in settings:
-                for seed in range(23,28):
+                for seed in range(23,33):
+                    evaluations = []
                     started = perf_counter()
-                    colors,hit,history,removed = simulate(method,size,param,seed,len(clique))
+                    colors,hit,history,removed = simulate(method,size,param,seed,len(clique),evaluations)
                     seconds = perf_counter()-started
                     assert all(colors[u]!=colors[v] for u,v in EDGES)
                     r.writerow([method,size,param,seed,fitness(colors)[0],seconds,hit,removed])
                     t.writerows(history)
+                    writer.writerows((method,size,param,seed,*row) for row in evaluations)
                     if champion is None or fitness(colors)<fitness(champion):
                         champion = colors
             solutions.write(f'{method} {fitness(champion)[0]}\n'+' '.join(map(str,champion))+'\n')
