@@ -9,12 +9,11 @@ int write_row(FILE *file, char *label, deque *d)
         return 0;
     }
 
-    for (node *current = d->front; current != NULL; current = current->next)
+    for (int i = 0; i < deque_size(d); ++i)
     {
-        if (fprintf(file, " %d", current->data) < 0)
-        {
+        int value;
+        if (!deque_get(d, i, &value) || fprintf(file, " %d", value) < 0)
             return 0;
-        }
     }
 
     return fputc('\n', file) != EOF;
