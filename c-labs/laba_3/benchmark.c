@@ -42,10 +42,11 @@ int measure(char *filename, int size, double *bubble_ms, double *heap_ms)
     init_deque(&bubble);
     init_deque(&heap);
 
-    int ok = load_case(filename, &bubble) && bubble.size == size;
-    for (node *current = bubble.front; ok && current; current = current->next)
+    int ok = load_case(filename, &bubble) && deque_size(&bubble) == size;
+    for (int i = 0; ok && i < size; ++i)
     {
-        ok = push_back(&heap, current->data);
+        int value;
+        ok = deque_get(&bubble, i, &value) && push_back(&heap, value);
     }
 
     if (ok)
@@ -64,16 +65,15 @@ int measure(char *filename, int size, double *bubble_ms, double *heap_ms)
         }
     }
 
-    node *a = bubble.front;
-    node *b = heap.front;
-    while (ok && a && b)
+    ok = ok && deque_size(&bubble) == deque_size(&heap);
+    int previous = 0;
+    for (int i = 0; ok && i < deque_size(&bubble); ++i)
     {
-        ok = a->data == b->data && (!a->next || a->data <= a->next->data);
-        a = a->next;
-        b = b->next;
+        int a = 0, b = 0;
+        ok = deque_get(&bubble, i, &a) && deque_get(&heap, i, &b) &&
+             a == b && (i == 0 || previous <= a);
+        previous = a;
     }
-
-    ok = ok && a == NULL && b == NULL;
     clear_deque(&bubble);
     clear_deque(&heap);
     return ok;

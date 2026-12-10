@@ -85,7 +85,7 @@ int main(int argc, char *argv[])
             fputs("Ошибка ввода. Введите целые числа через пробел.\n", stderr);
         }
 
-        if (d.size == 0)
+        if (deque_size(&d) == 0)
         {
             break;
         }
