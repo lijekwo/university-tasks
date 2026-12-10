@@ -98,6 +98,14 @@ void clear_deque(deque *d)
     }
 }
 
+int peek_front(const deque *d, int *value)
+{
+    if (d->front == NULL || value == NULL)
+        return 0;
+    *value = d->front->data;
+    return 1;
+}
+
 int deque_size(const deque *d)
 {
     return d->size;

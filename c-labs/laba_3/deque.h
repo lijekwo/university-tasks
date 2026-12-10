@@ -20,6 +20,7 @@ void pop_back(deque *d);
 void clear_deque(deque *d);
 
 int deque_size(const deque *d);
+int peek_front(const deque *d, int *value);
 int deque_get(deque *d, int index, int *value);
 int deque_set(deque *d, int index, int value);
 int deque_swap(deque *d, int first, int second);

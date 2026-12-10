@@ -5,19 +5,45 @@ void bubble_sort(deque *d)
     int size = deque_size(d);
     for (int i = 0; i < size - 1; ++i)
     {
+        int current;
         int changed = 0;
+        if (!peek_front(d, &current))
+            return;
+        pop_front(d);
+
         for (int j = 0; j < size - 1 - i; ++j)
         {
-            int left, right;
-            if (!deque_get(d, j, &left) || !deque_get(d, j + 1, &right))
+            int next;
+            if (!peek_front(d, &next))
                 return;
-            if (left > right)
+            pop_front(d);
+            if (current > next)
             {
-                if (!deque_swap(d, j, j + 1))
+                if (!push_back(d, next))
                     return;
                 changed = 1;
             }
+            else
+            {
+                if (!push_back(d, current))
+                    return;
+                current = next;
+            }
         }
+
+        if (!push_back(d, current))
+            return;
+
+        for (int j = 0; j < i; ++j)
+        {
+            int value;
+            if (!peek_front(d, &value))
+                return;
+            pop_front(d);
+            if (!push_back(d, value))
+                return;
+        }
+
         if (!changed)
             break;
     }
