@@ -41,6 +41,25 @@ int save_result(deque *d, char *filename)
     return saved;
 }
 
+static int print_line(FILE *file)
+{
+    int ch;
+    int has_content = 0;
+
+    while ((ch = fgetc(file)) != EOF)
+    {
+        if (ch == '\n')
+            return has_content && putchar('\n') != EOF;
+        has_content = 1;
+        if (putchar(ch) == EOF)
+            return 0;
+    }
+
+    if (ferror(file) || !has_content)
+        return 0;
+    return putchar('\n') != EOF;
+}
+
 int show_result(char *filename)
 {
     FILE *file = fopen(filename, "r");
@@ -50,19 +69,11 @@ int show_result(char *filename)
         return 0;
     }
 
-    char original[2048];
-    char sorted[2048];
-    int read_both = read_line(file, original, sizeof original) == 1 &&
-                    read_line(file, sorted, sizeof sorted) == 1;
-    fclose(file);
+    int ok = print_line(file) && print_line(file);
+    if (fclose(file) == EOF)
+        ok = 0;
 
-    if (!read_both || original[0] == '\0' || sorted[0] == '\0')
-    {
-        fprintf(stderr, "Не удалось прочитать два ряда из файла %s.\n", filename);
-        return 0;
-    }
-
-    puts(original);
-    puts(sorted);
-    return 1;
+    if (!ok)
+        fprintf(stderr, "Не удалось прочитать результат из файла %s.\n", filename);
+    return ok;
 }
