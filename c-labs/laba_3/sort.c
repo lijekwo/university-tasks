@@ -1,6 +1,5 @@
 #include "sort.h"
 
-/* All element access goes through deque functions; no extra arrays. */
 void bubble_sort(deque *d)
 {
     int size = deque_size(d);
@@ -10,11 +9,12 @@ void bubble_sort(deque *d)
         for (int j = 0; j < size - 1 - i; ++j)
         {
             int left, right;
-            deque_get(d, j, &left);
-            deque_get(d, j + 1, &right);
+            if (!deque_get(d, j, &left) || !deque_get(d, j + 1, &right))
+                return;
             if (left > right)
             {
-                deque_swap(d, j, j + 1);
+                if (!deque_swap(d, j, j + 1))
+                    return;
                 changed = 1;
             }
         }
@@ -29,12 +29,15 @@ static void sift_down(deque *d, int root, int size)
     {
         int child = root * 2 + 1;
         int root_value, child_value;
-        deque_get(d, root, &root_value);
-        deque_get(d, child, &child_value);
+        if (!deque_get(d, root, &root_value) ||
+            !deque_get(d, child, &child_value))
+            return;
+
         if (child + 1 < size)
         {
             int right_value;
-            deque_get(d, child + 1, &right_value);
+            if (!deque_get(d, child + 1, &right_value))
+                return;
             if (right_value > child_value)
             {
                 ++child;
@@ -43,7 +46,8 @@ static void sift_down(deque *d, int root, int size)
         }
         if (root_value >= child_value)
             break;
-        deque_swap(d, root, child);
+        if (!deque_swap(d, root, child))
+            return;
         root = child;
     }
 }
@@ -53,9 +57,11 @@ void heap_sort(deque *d)
     int size = deque_size(d);
     for (int i = size / 2; i > 0; --i)
         sift_down(d, i - 1, size);
+
     for (int end = size - 1; end > 0; --end)
     {
-        deque_swap(d, 0, end);
+        if (!deque_swap(d, 0, end))
+            return;
         sift_down(d, 0, end);
     }
 }
