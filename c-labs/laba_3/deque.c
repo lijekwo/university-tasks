@@ -1,6 +1,13 @@
 #include "deque.h"
 #include <stdlib.h>
 
+struct node
+{
+    int data;
+    struct node *next;
+    struct node *prev;
+};
+
 void init_deque(deque* d){
     d->front = NULL;
     d->rear = NULL;
@@ -91,12 +98,19 @@ void clear_deque(deque *d)
     }
 }
 
+int peek_front(const deque *d, int *value)
+{
+    if (d->front == NULL || value == NULL)
+        return 0;
+    *value = d->front->data;
+    return 1;
+}
+
 int deque_size(const deque *d)
 {
     return d->size;
 }
 
-/* Element traversal is encapsulated here, with no auxiliary array. */
 static node *node_at(deque *d, int index)
 {
     if (index < 0 || index >= d->size)

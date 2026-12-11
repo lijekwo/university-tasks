@@ -35,7 +35,7 @@ int is_separator(char symbol)
 
 int parse_numbers(char *line, deque *d)
 {
-    int initial_size = d->size;
+    int initial_size = deque_size(d);
 
     while (*line != '\0')
     {
@@ -61,5 +61,5 @@ int parse_numbers(char *line, deque *d)
         line = end;
     }
 
-    return d->size > initial_size;
+    return deque_size(d) > initial_size;
 }
