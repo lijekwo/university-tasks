@@ -1,79 +1,111 @@
 #include "file.h"
-#include "input.h"
-#include "sort.h"
+#include <limits.h>
+#include <stdlib.h>
+#include <string.h>
+
+int read_numbers(FILE *file, deque *d)
+{
+    int capacity = 2000000;
+    char *line = malloc(capacity);
+    if (line == NULL)
+        return -1;
+
+    int ok = 1;
+
+    while (ok == 1 && fgets(line, capacity, file) != NULL)
+    {
+        if (strchr(line, '\n') == NULL && feof(file) == 0)
+        {
+            while (fgets(line, capacity, file) != NULL && strchr(line, '\n') == NULL)
+                continue;
+            ok = 0;
+            break;
+        }
+
+        char *word = strtok(line, " \t\r\n");
+
+        while (word != NULL)
+        {
+            char *end;
+            long long value = strtoll(word, &end, 10);
+
+            if (*end != '\0' || value < INT_MIN || value > INT_MAX || d->size == INT_MAX)
+            {
+                ok = 0;
+                break;
+            }
+
+            node *p = malloc(sizeof(node));
+
+            if (p == NULL)
+            {
+                ok = -1;
+                break;
+            }
+
+            p->data = (int)value;
+            push_back(d, p);
+
+            word = strtok(NULL, " \t\r\n");
+        }
+
+        if (file == stdin)
+            break;
+    }
+
+    free(line);
+
+    if (ok != 1)
+        return ok;
+
+    return ferror(file) == 0 && d->size > 0;
+}
 
 int write_row(FILE *file, char *label, deque *d)
 {
-    if (fputs(label, file) == EOF)
+    int ok = fputs(label, file) >= 0;
+    int n = d->size;
+
+    for (int i = 0; i < n; i++)
     {
-        return 0;
+        node *p = pop_front(d);
+
+        if (fprintf(file, " %d", p->data) < 0)
+            ok = 0;
+
+        push_back(d, p);
     }
 
-    for (int i = 0; i < deque_size(d); ++i)
-    {
-        int value;
-        if (!deque_get(d, i, &value) || fprintf(file, " %d", value) < 0)
-            return 0;
-    }
-
-    return fputc('\n', file) != EOF;
-}
-
-int save_result(deque *d, char *filename)
-{
-    FILE *file = fopen(filename, "w");
-    if (file == NULL)
-    {
-        return 0;
-    }
-
-    int saved = write_row(file, "Исходная последовательность:", d);
-    if (saved)
-    {
-        bubble_sort(d);
-        saved = write_row(file, "Отсортированная последовательность:", d);
-    }
-
-    if (fclose(file) == EOF)
-    {
-        return 0;
-    }
-    return saved;
-}
-
-static int print_line(FILE *file)
-{
-    int ch;
-    int has_content = 0;
-
-    while ((ch = fgetc(file)) != EOF)
-    {
-        if (ch == '\n')
-            return has_content && putchar('\n') != EOF;
-        has_content = 1;
-        if (putchar(ch) == EOF)
-            return 0;
-    }
-
-    if (ferror(file) || !has_content)
-        return 0;
-    return putchar('\n') != EOF;
+    return ok && fputc('\n', file) != EOF;
 }
 
 int show_result(char *filename)
 {
     FILE *file = fopen(filename, "r");
+
     if (file == NULL)
     {
         perror(filename);
         return 0;
     }
 
-    int ok = print_line(file) && print_line(file);
-    if (fclose(file) == EOF)
+    char line[1024];
+    int ok = 1;
+
+    while (fgets(line, sizeof line, file) != NULL)
+    {
+        if (fputs(line, stdout) == EOF)
+        {
+            ok = 0;
+            break;
+        }
+    }
+
+    if (ferror(file))
         ok = 0;
 
-    if (!ok)
-        fprintf(stderr, "Не удалось прочитать результат из файла %s.\n", filename);
+    if (fclose(file) != 0)
+        ok = 0;
+
     return ok;
 }

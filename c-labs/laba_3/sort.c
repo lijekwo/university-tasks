@@ -1,93 +1,116 @@
 #include "sort.h"
+#include <stddef.h>
 
-void bubble_sort(deque *d)
+void bubble_sort(deque *d, int n)
 {
-    int size = deque_size(d);
-    for (int i = 0; i < size - 1; ++i)
+    for (int i = 0; i < n - 1; i++)
     {
-        int current;
         int changed = 0;
-        if (!peek_front(d, &current))
-            return;
-        pop_front(d);
+        node *a = pop_front(d);
 
-        for (int j = 0; j < size - 1 - i; ++j)
+        for (int j = 0; j < n - 1 - i; j++)
         {
-            int next;
-            if (!peek_front(d, &next))
-                return;
-            pop_front(d);
-            if (current > next)
+            node *b = pop_front(d);
+
+            if (a->data > b->data)
             {
-                if (!push_back(d, next))
-                    return;
+                push_back(d, b);
                 changed = 1;
             }
             else
             {
-                if (!push_back(d, current))
-                    return;
-                current = next;
+                push_back(d, a);
+                a = b;
             }
         }
 
-        if (!push_back(d, current))
-            return;
+        push_back(d, a);
 
-        for (int j = 0; j < i; ++j)
-        {
-            int value;
-            if (!peek_front(d, &value))
-                return;
-            pop_front(d);
-            if (!push_back(d, value))
-                return;
-        }
+        for (int j = 0; j < i; j++)
+            push_back(d, pop_front(d));
 
-        if (!changed)
+        if (changed == 0)
             break;
     }
 }
 
-static void sift_down(deque *d, int root, int size)
+void heap_sort(deque *d, int n)
 {
-    while (root < size / 2)
-    {
-        int child = root * 2 + 1;
-        int root_value, child_value;
-        if (!deque_get(d, root, &root_value) ||
-            !deque_get(d, child, &child_value))
-            return;
+    deque temp = {0};
+    deque sorted = {0};
+    int start = n / 2;
+    int size = n;
 
-        if (child + 1 < size)
+    while (size > 1)
+    {
+        if (start > 0)
+            start--;
+        else
         {
-            int right_value;
-            if (!deque_get(d, child + 1, &right_value))
-                return;
-            if (right_value > child_value)
+            node *first = pop_front(d);
+            node *last = pop_back(d);
+            int maximum = first->data;
+            first->data = last->data;
+            last->data = maximum;
+            push_front(&sorted, last);
+            push_front(d, first);
+            size--;
+        }
+
+        int root = start;
+        while (root < size / 2)
+        {
+            int left = 2 * root + 1;
+            int right = left + 1;
+
+            for (int i = 0; i < root; i++)
+                push_front(&temp, pop_front(d));
+
+            node *parent = pop_front(d);
+
+            for (int i = root + 1; i < left; i++)
+                push_front(&temp, pop_front(d));
+
+            node *a = pop_front(d);
+            node *b = NULL;
+            if (right < size)
+                b = pop_front(d);
+
+            node *child = a;
+            int next = left;
+            if (b != NULL && b->data > a->data)
             {
-                ++child;
-                child_value = right_value;
+                child = b;
+                next = right;
             }
+
+            int changed = child->data > parent->data;
+            if (changed == 1)
+            {
+                int value = parent->data;
+                parent->data = child->data;
+                child->data = value;
+            }
+
+            if (b != NULL)
+                push_front(d, b);
+            push_front(d, a);
+
+            for (int i = root + 1; i < left; i++)
+                push_front(d, pop_front(&temp));
+
+            push_front(d, parent);
+
+            for (int i = 0; i < root; i++)
+                push_front(d, pop_front(&temp));
+
+            if (changed == 0)
+                break;
+
+            root = next;
         }
-        if (root_value >= child_value)
-            break;
-        if (!deque_swap(d, root, child))
-            return;
-        root = child;
     }
-}
 
-void heap_sort(deque *d)
-{
-    int size = deque_size(d);
-    for (int i = size / 2; i > 0; --i)
-        sift_down(d, i - 1, size);
-
-    for (int end = size - 1; end > 0; --end)
-    {
-        if (!deque_swap(d, 0, end))
-            return;
-        sift_down(d, 0, end);
-    }
+    for (int i = 1; i < n; i++)
+        push_back(d, pop_front(&sorted));
 }

@@ -2,8 +2,10 @@
 #define FILE_H
 
 #include "deque.h"
+#include <stdio.h>
 
-int save_result(deque *d, char *filename);
+int read_numbers(FILE *file, deque *d);
+int write_row(FILE *file, char *label, deque *d);
 int show_result(char *filename);
 
 #endif

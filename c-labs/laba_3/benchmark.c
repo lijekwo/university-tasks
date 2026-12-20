@@ -1,111 +1,108 @@
 #include "benchmark.h"
-#include "input.h"
+#include "deque.h"
 #include "sort.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <time.h>
 
-int load_case(char *filename, deque *d)
+int benchmark(void)
 {
-    FILE *file = fopen(filename, "r");
-    if (file == NULL)
-    {
-        perror(filename);
-        return 0;
-    }
+    int sizes[] = {1000, 2000, 4000, 6000, 8000, 10000, 12000, 15000, 20000, 25000, 50000, 75000, 100000, 150000};
 
-    char line[1024];
-    int read;
+    int count = sizeof(sizes) / sizeof(sizes[0]);
 
-    while ((read = read_line(file, line, sizeof line)) == 1)
-    {
-        if (parse_numbers(line, d) != 1)
-        {
-            read = -1;
-            break;
-        }
-    }
-
-    int ok = read == 0 && !ferror(file);
-    if (fclose(file) == EOF || !ok)
-    {
-        fprintf(stderr, "Ошибка при загрузке %s.\n", filename);
-        return 0;
-    }
-
-    return 1;
-}
-
-int measure(char *filename, int size, double *bubble_ms, double *heap_ms)
-{
-    deque bubble;
-    deque heap;
-    init_deque(&bubble);
-    init_deque(&heap);
-
-    int ok = load_case(filename, &bubble) && deque_size(&bubble) == size;
-    for (int i = 0; ok && i < size; ++i)
-    {
-        int value;
-        ok = deque_get(&bubble, i, &value) && push_back(&heap, value);
-    }
-
-    if (ok)
-    {
-        clock_t start = clock();
-        bubble_sort(&bubble);
-        clock_t middle = clock();
-        heap_sort(&heap);
-        clock_t end = clock();
-
-        ok = start != (clock_t)-1 && middle >= start && end >= middle;
-        if (ok)
-        {
-            *bubble_ms += (double)(middle - start) * 1000 / CLOCKS_PER_SEC;
-            *heap_ms += (double)(end - middle) * 1000 / CLOCKS_PER_SEC;
-        }
-    }
-
-    ok = ok && deque_size(&bubble) == deque_size(&heap);
-    int previous = 0;
-    for (int i = 0; ok && i < deque_size(&bubble); ++i)
-    {
-        int a = 0, b = 0;
-        ok = deque_get(&bubble, i, &a) && deque_get(&heap, i, &b) &&
-             a == b && (i == 0 || previous <= a);
-        previous = a;
-    }
-    clear_deque(&bubble);
-    clear_deque(&heap);
-    return ok;
-}
-
-int run_benchmarks(void)
-{
-    int sizes[] = {1000, 2000, 4000, 6000, 8000, 10000, 12000, 15000};
-    int repeats = 7;
-    int count = sizeof sizes / sizeof sizes[0];
-
-    puts("elements,bubble_ms,heap_ms");
+    printf("n run bubble(s) heap(s)\n");
 
     for (int i = 0; i < count; i++)
     {
-        char filename[64];
-        snprintf(filename, sizeof filename, "tests/benchmark_%d.txt", sizes[i]);
+        int n = sizes[i];
 
-        double bubble_ms = 0;
-        double heap_ms = 0;
+        char name[100];
+        sprintf(name, "tests/benchmark_%d.txt", n);
 
-        for (int run = 0; run < repeats; run++)
+        for (int j = 0; j < 3; j++)
         {
-            if (!measure(filename, sizes[i], &bubble_ms, &heap_ms))
+            FILE *input = fopen(name, "r");
+            if (input == NULL)
             {
-                fprintf(stderr, "Не удалось завершить замер для %s.\n", filename);
-                return 0;
+                fprintf(stderr, "Cannot open %s\n", name);
+                return 1;
             }
-        }
 
-        printf("%d,%.6f,%.6f\n", sizes[i], bubble_ms / repeats, heap_ms / repeats);
+            deque a = {0};
+            deque b = {0};
+
+            for (int k = 0; k < n; k++)
+            {
+                int value;
+                if (fscanf(input, "%d", &value) != 1)
+                    break;
+
+                node *p = malloc(sizeof(node));
+                node *q = malloc(sizeof(node));
+
+                if (p == NULL || q == NULL)
+                {
+                    free(p);
+                    free(q);
+
+                    while (a.size > 0)
+                        free(pop_front(&a));
+
+                    while (b.size > 0)
+                        free(pop_front(&b));
+
+                    fclose(input);
+                    return 1;
+                }
+
+                p->data = value;
+                q->data = value;
+
+                push_back(&a, p);
+                push_back(&b, q);
+            }
+
+            int extra;
+            int status = fscanf(input, "%d", &extra);
+            int error = ferror(input);
+            fclose(input);
+
+            if (a.size != n || status != EOF || error)
+            {
+                fprintf(stderr, "Invalid data in %s\n", name);
+
+                while (a.size > 0)
+                    free(pop_front(&a));
+
+                while (b.size > 0)
+                    free(pop_front(&b));
+
+                return 1;
+            }
+
+            clock_t start = clock();
+            bubble_sort(&a, n);
+            clock_t end = clock();
+
+            double bubble = (double)(end - start) / CLOCKS_PER_SEC;
+
+            start = clock();
+            heap_sort(&b, n);
+            end = clock();
+
+            double heap = (double)(end - start) / CLOCKS_PER_SEC;
+
+            printf("%d %d %.6f %.6f\n", n, j + 1, bubble, heap);
+            fflush(stdout);
+
+            while (a.size > 0)
+                free(pop_front(&a));
+
+            while (b.size > 0)
+                free(pop_front(&b));
+        }
     }
 
-    return 1;
+    return 0;
 }
