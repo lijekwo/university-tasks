@@ -49,11 +49,9 @@ void heap_sort(deque *d, int n)
         {
             node *first = pop_front(d);
             node *last = pop_back(d);
-            int maximum = first->data;
-            first->data = last->data;
-            last->data = maximum;
-            push_front(&sorted, last);
-            push_front(d, first);
+
+            push_front(&sorted, first);
+            push_front(d, last);
             size--;
         }
 
@@ -87,9 +85,13 @@ void heap_sort(deque *d, int n)
             int changed = child->data > parent->data;
             if (changed == 1)
             {
-                int value = parent->data;
-                parent->data = child->data;
-                child->data = value;
+                if (next == left){
+                    a = parent;
+                } else {
+                    b = parent;
+                }
+
+                parent = child;
             }
 
             if (b != NULL)
