@@ -8,3 +8,12 @@ stats.json
 trace.csv
 evaluations.csv
 !reference/runs.csv
+!/reference/*.csv
+/dynamics.csv
+/validation.csv
+/pairs.csv
+/series.csv
+/layers.csv
+/layers.json
+/comparison.json
+/example*.json

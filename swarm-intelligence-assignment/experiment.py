@@ -29,10 +29,10 @@ DEGREE = [len(adj)/MAX_DEGREE for adj in GRAPH]
 def vertex_order(keys):
     return sorted(range(N), key=lambda i: -(DEGREE[i]+0.30*keys[i]))
 
-def color_graph(keys, rng, pheromone=None, heuristic=None):
+def color_graph(keys, rng, pheromone=None, heuristic=None, order=None):
     colors = [-1]*N
     used = 0
-    for i in vertex_order(keys):
+    for i in (order or vertex_order)(keys):
         forbidden = {colors[j] for j in GRAPH[i]}
         allowed = [k for k in range(used) if k not in forbidden]
         if not allowed:
@@ -83,7 +83,7 @@ def lower_bound():
 def clamp(x,lo,hi):
     return max(lo,min(hi,x))
 
-def simulate(method,size,param,seed,bound, evaluations):
+def simulate(method,size,param,seed,bound, evaluations, improve=None, independent=False, record=None, order=None):
     rng = Random(seed)
     ant,local = method<2, bool(method%2)
     global_score = (N+1,0)
@@ -104,11 +104,13 @@ def simulate(method,size,param,seed,bound, evaluations):
         deposits = []
         for a in range(size):
             keys = [rng.random() for _ in range(N)] if ant else positions[a]
-            colors = color_graph(keys,rng,tau,eta) if ant else color_graph(keys,rng)
-            if local:
-                improved = remove_one_color(colors)
+            colors = color_graph(keys,rng,tau,eta,order) if ant else color_graph(keys,rng,order=order)
+            if local or improve is not None:
+                improved = (improve or remove_one_color)(colors)
                 removed += int(improved is not colors)
                 colors = improved
+            if record is not None:
+                record.append(colors)
             score = fitness(colors)
             scores.append(score[0])
             if score[0]==bound and not first_opt:
@@ -120,7 +122,10 @@ def simulate(method,size,param,seed,bound, evaluations):
             evaluations.append(((t-1)*size+a+1, score[0], global_score[0]))
             if not ant and score<personal_scores[a]:
                 personal_scores[a],personal_keys[a] = score,keys.copy()
-        if ant:
+        if independent:
+            if not ant:
+                positions = [[rng.random() for _ in range(N)] for _ in range(size)]
+        elif ant:
             for i,row in enumerate(tau):
                 tau[i] = [.8*x for x in row]
             for colors, amount in deposits:
@@ -171,3 +176,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+
